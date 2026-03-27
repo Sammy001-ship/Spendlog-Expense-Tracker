@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spendlog — Expense Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --card: #1c1c22;
+    --border: #2a2a35;
+    --accent: #c8f060;
+    --income-clr: #60f0a8;
+    --expense-clr: #f07060;
+    --text: #e8e8f0;
+    --muted: #6a6a80;
+    --font-head: 'Fraunces', Georgia, serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-head);
+    min-height: 100vh;
+    padding: 32px 20px 60px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    gap: 12px;
+  }
+  h1 { font-size: 2.8rem; font-weight: 900; font-style: italic; letter-spacing: -2px; color: var(--accent); margin-bottom: 4px; line-height: 1; }
+  .subtitle { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; }
+  .session-badge {
+    font-family: var(--font-mono); font-size: 0.65rem; color: var(--accent);
+    background: rgba(200,240,96,0.08); border: 1px solid rgba(200,240,96,0.2);
+    border-radius: 20px; padding: 3px 10px; margin-top: 6px; display: inline-block;
+  }
+  .header-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex-shrink: 0; }
+  .fresh-btn {
+    background: none; border: 1px solid var(--border); border-radius: 10px;
+    color: var(--muted); font-family: var(--font-head); font-style: italic; font-size: 0.85rem; font-weight: 600;
+    padding: 8px 14px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .fresh-btn:hover { border-color: var(--expense-clr); color: var(--expense-clr); background: rgba(240,112,96,0.06); }
+  .history-btn {
+    background: none; border: 1px solid var(--border); border-radius: 10px;
+    color: var(--muted); font-family: var(--font-mono); font-size: 0.65rem;
+    padding: 6px 12px; cursor: pointer; transition: all 0.15s;
+    letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+  }
+  .history-btn:hover { border-color: #60d4f0; color: var(--text); }
+
+  /* SUMMARY */
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+  .summary-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 18px; position: relative; overflow: hidden;
+  }
+  .summary-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .summary-card.balance::before { background: var(--accent); }
+  .summary-card.income::before  { background: var(--income-clr); }
+  .summary-card.expense::before { background: var(--expense-clr); }
+  .summary-label { font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+  .summary-value { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.5px; }
+  .summary-card.balance .summary-value { color: var(--accent); }
+  .summary-card.income  .summary-value { color: var(--income-clr); }
+  .summary-card.expense .summary-value { color: var(--expense-clr); }
+
+  /* FORM */
+  .form-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px; margin-bottom: 28px; }
+  .section-title { font-size: 0.68rem; font-family: var(--font-mono); color: var(--muted); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 16px; }
+  .type-toggle { display: flex; background: var(--surface); border-radius: 12px; padding: 5px; margin-bottom: 20px; border: 1px solid var(--border); gap: 4px; }
+  .type-btn { flex: 1; padding: 10px; border: none; background: none; border-radius: 9px; font-family: var(--font-head); font-style: italic; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; color: var(--muted); }
+  .type-btn.active-income  { background: var(--income-clr);  color: #0d0d0f; }
+  .type-btn.active-expense { background: var(--expense-clr); color: #fff; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-group { display: flex; flex-direction: column; }
+  label { font-family: var(--font-mono); font-size: 0.63rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  input, select { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: var(--font-mono); font-size: 0.9rem; padding: 11px 14px; outline: none; transition: border-color 0.2s; appearance: none; -webkit-appearance: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236a6a80'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+  select option { background: #1c1c22; }
+  .add-btn { width: 100%; padding: 13px; background: var(--accent); color: #0d0d0f; border: none; border-radius: 12px; font-family: var(--font-head); font-style: italic; font-size: 1rem; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; margin-top: 8px; transition: all 0.15s; }
+  .add-btn:hover  { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(200,240,96,0.2); }
+  .add-btn:active { transform: translateY(0); }
+
+  /* CAT BARS */
+  .cat-bar-section { margin-bottom: 28px; }
+  .cat-bar-item { margin-bottom: 12px; }
+  .cat-bar-label { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); margin-bottom: 5px; }
+  .cat-bar-track { background: var(--surface); border-radius: 6px; height: 7px; overflow: hidden; border: 1px solid var(--border); }
+  .cat-bar-fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+
+  /* FILTER CHIPS */
+  .filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-chip { font-family: var(--font-mono); font-size: 0.68rem; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; transition: all 0.15s; letter-spacing: 0.5px; }
+  .filter-chip:hover { border-color: var(--accent); color: var(--text); }
+  .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #0d0d0f; font-weight: 600; }
+
+  /* TX LIST */
+  .tx-list { display: flex; flex-direction: column; gap: 9px; }
+  .tx-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px 18px; display: flex; align-items: center; gap: 14px; transition: border-color 0.2s; animation: slideIn 0.25s ease; }
+  .tx-item:hover { border-color: #3a3a48; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  .tx-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-name { font-family: var(--font-head); font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-cat  { font-family: var(--font-mono); font-size: 0.63rem; color: var(--muted); margin-top: 3px; }
+  .tx-right { text-align: right; flex-shrink: 0; }
+  .tx-amount { font-family: var(--font-mono); font-size: 0.95rem; font-weight: 500; }
+  .tx-amount.income  { color: var(--income-clr); }
+  .tx-amount.expense { color: var(--expense-clr); }
+  .tx-date { font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted); margin-top: 4px; }
+  .del-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 0.85rem; padding: 6px; border-radius: 8px; transition: all 0.15s; flex-shrink: 0; }
+  .del-btn:hover { background: rgba(240,112,96,0.15); color: var(--expense-clr); }
+  .empty-state { text-align: center; padding: 50px 20px; color: var(--muted); font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 1px; background: var(--card); border: 1px dashed var(--border); border-radius: 16px; }
+  .empty-state .big { font-size: 2.5rem; display: block; margin-bottom: 14px; opacity: 0.4; }
+
+  /* MODALS */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+  .modal-overlay.open { display: flex; }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+  /* Fresh modal */
+  .fresh-modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 420px; animation: popIn 0.2s ease; }
+  .modal-title { font-family: var(--font-head); font-style: italic; font-size: 1.35rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .modal-desc { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+  .modal-input-group { margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-cancel { flex: 1; padding: 11px; background: none; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: var(--font-head); font-style: italic; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.15s; }
+  .modal-cancel:hover { border-color: var(--text); color: var(--text); }
+  .modal-confirm { flex: 1; padding: 11px; background: var(--expense-clr); border: none; border-radius: 10px; color: #fff; font-family: var(--font-head); font-style: italic; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: all 0.15s; }
+  .modal-confirm:hover { filter: brightness(1.1); }
+
+  /* History modal */
+  .history-modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 540px; max-height: 85vh; overflow-y: auto; animation: popIn 0.2s ease; }
+  .history-modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; }
+  .close-btn { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); cursor: pointer; padding: 6px 10px; font-size: 0.85rem; transition: all 0.15s; flex-shrink: 0; }
+  .close-btn:hover { border-color: var(--text); color: var(--text); }
+
+  .session-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 10px; transition: border-color 0.2s; }
+  .session-card:hover { border-color: #3a3a48; }
+  .session-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; cursor: pointer; }
+  .session-name { font-family: var(--font-head); font-style: italic; font-size: 1rem; font-weight: 700; }
+  .session-meta { font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); margin-top: 3px; }
+  .session-stats { display: flex; gap: 20px; }
+  .session-stat { font-family: var(--font-mono); font-size: 0.75rem; }
+  .session-stat span { display: block; font-size: 0.58rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+  .session-expand-hint { font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted); margin-top: 10px; letter-spacing: 0.5px; cursor: pointer; display: inline-block; }
+  .session-expand-hint:hover { color: var(--text); }
+
+  .session-tx-list { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; display: none; }
+  .session-card.expanded .session-tx-list { display: block; }
+  .session-card.expanded .session-expand-hint::before { content: '▲ '; }
+  .session-card:not(.expanded) .session-expand-hint::before { content: '▼ '; }
+
+  .session-tx-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-family: var(--font-mono); font-size: 0.72rem; }
+  .session-tx-item:last-child { border-bottom: none; }
+  .s-ico { font-size: 1rem; width: 22px; text-align: center; flex-shrink: 0; }
+  .s-desc { flex: 1; color: var(--text); }
+  .s-sub { color: var(--muted); font-size: 0.6rem; }
+  .s-amt { font-weight: 500; flex-shrink: 0; }
+  .s-amt.income  { color: var(--income-clr); }
+  .s-amt.expense { color: var(--expense-clr); }
+
+  .del-session-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 0.8rem; padding: 4px 7px; border-radius: 6px; transition: all 0.15s; flex-shrink: 0; }
+  .del-session-btn:hover { color: var(--expense-clr); background: rgba(240,112,96,0.1); }
+
+  .no-history { text-align: center; padding: 40px 20px; color: var(--muted); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.8; letter-spacing: 1px; }
+
+  @media (max-width: 480px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .summary-value { font-size: 1.1rem; }
+    .header { flex-direction: column; }
+    .header-actions { flex-direction: row; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>Spendlog</h1>
+    <p class="subtitle">Personal Finance Tracker</p>
+    <div class="session-badge" id="session-badge">Session 1</div>
+  </div>
+  <div class="header-actions">
+    <button class="fresh-btn" onclick="openFreshModal()">↺ Start Fresh</button>
+    <button class="history-btn" onclick="openHistoryModal()">📁 History</button>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="summary-grid">
+  <div class="summary-card balance"><div class="summary-label">Balance</div><div class="summary-value" id="bal">₦0</div></div>
+  <div class="summary-card income"><div class="summary-label">Income</div><div class="summary-value" id="tot-inc">₦0</div></div>
+  <div class="summary-card expense"><div class="summary-label">Expenses</div><div class="summary-value" id="tot-exp">₦0</div></div>
+</div>
+
+<!-- FORM -->
+<div class="form-card">
+  <div class="section-title">Add Transaction</div>
+  <div class="type-toggle">
+    <button class="type-btn active-expense" id="btn-expense" onclick="setType('expense')">⬇ Expense</button>
+    <button class="type-btn" id="btn-income" onclick="setType('income')">⬆ Income</button>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Description</label><input type="text" id="desc" placeholder="e.g. Groceries" /></div>
+    <div class="form-group"><label>Amount (₦)</label><input type="number" id="amount" placeholder="0.00" min="0" step="0.01" /></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Category</label><select id="cat"><option value="">Select category</option></select></div>
+    <div class="form-group"><label>Date</label><input type="date" id="date" /></div>
+  </div>
+  <button class="add-btn" onclick="addTransaction()">+ Add Transaction</button>
+</div>
+
+<!-- CAT BARS -->
+<div class="cat-bar-section" id="cat-section" style="display:none">
+  <div class="section-title">Spending by Category</div>
+  <div id="cat-bars"></div>
+</div>
+
+<!-- TX LIST -->
+<div class="section-title">Transactions</div>
+<div class="filter-row" id="filters"></div>
+<div class="tx-list" id="tx-list"></div>
+
+<!-- START FRESH MODAL -->
+<div class="modal-overlay" id="fresh-overlay">
+  <div class="fresh-modal">
+    <div class="modal-title">Start a fresh session?</div>
+    <div class="modal-desc">
+      Your current transactions will be archived to History — you can view them anytime by clicking the 📁 History button. Give this session a name so you can find it later.
+    </div>
+    <div class="modal-input-group">
+      <label>Session name (optional)</label>
+      <input type="text" id="session-name-input" placeholder="e.g. January 2025, Work Trip…" maxlength="40" />
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeFreshModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmFresh()">Save & Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="modal-overlay" id="history-overlay">
+  <div class="history-modal">
+    <div class="history-modal-header">
+      <div>
+        <div class="modal-title">Session History</div>
+        <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted);margin-top:4px;letter-spacing:1px;">Click a session to expand its transactions</div>
+      </div>
+      <button class="close-btn" onclick="closeHistoryModal()">✕ Close</button>
+    </div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = {
+  expense: [
+    { key:'food',          label:'Food & Dining',   icon:'🍔', color:'#f0a060' },
+    { key:'transport',     label:'Transport',        icon:'🚗', color:'#60a8f0' },
+    { key:'rent',          label:'Rent & Housing',   icon:'🏠', color:'#a060f0' },
+    { key:'health',        label:'Health',           icon:'💊', color:'#f06080' },
+    { key:'shopping',      label:'Shopping',         icon:'🛍️', color:'#f0d060' },
+    { key:'utilities',     label:'Utilities',        icon:'⚡', color:'#60f0d4' },
+    { key:'education',     label:'Education',        icon:'📚', color:'#80a0f0' },
+    { key:'entertainment', label:'Entertainment',    icon:'🎬', color:'#d460f0' },
+    { key:'other',         label:'Other',            icon:'📦', color:'#8090a0' },
+  ],
+  income: [
+    { key:'salary',    label:'Salary',      icon:'💼', color:'#60f0a8' },
+    { key:'freelance', label:'Freelance',   icon:'💻', color:'#60d4f0' },
+    { key:'gift',      label:'Gift',        icon:'🎁', color:'#f0c060' },
+    { key:'refund',    label:'Refund',      icon:'↩️', color:'#c8f060' },
+    { key:'invest',    label:'Investment',  icon:'📈', color:'#a8f060' },
+    { key:'other',     label:'Other',       icon:'💰', color:'#8090a0' },
+  ]
+};
+
+const KEY_CURRENT = 'spendlog_current';
+const KEY_HISTORY = 'spendlog_history';
+const KEY_SESSION = 'spendlog_session_num';
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : def; }
+  catch { return def; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let txType       = 'expense';
+let filterCat    = 'all';
+let transactions = load(KEY_CURRENT, []);
+let history      = load(KEY_HISTORY, []);
+let sessionNum   = load(KEY_SESSION, 1);
+
+function fmt(n) {
+  return '₦' + Math.abs(n).toLocaleString('en-NG', { minimumFractionDigits:0, maximumFractionDigits:0 });
+}
+function getCat(type, key) {
+  return (CATEGORIES[type]||[]).find(c=>c.key===key) || { icon:'💳', label:key, color:'#8090a0' };
+}
+function fmtDate(str) {
+  return new Date(str).toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric' });
+}
+function fmtTs(ts) {
+  return new Date(ts).toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric' });
+}
+
+// ── FORM ──
+function setType(t) {
+  txType = t;
+  document.getElementById('btn-expense').className = 'type-btn' + (t==='expense' ? ' active-expense' : '');
+  document.getElementById('btn-income').className  = 'type-btn' + (t==='income'  ? ' active-income'  : '');
+  buildCatSelect();
+}
+function buildCatSelect() {
+  const sel = document.getElementById('cat');
+  sel.innerHTML = '<option value="">Select category</option>';
+  CATEGORIES[txType].forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.key; o.textContent = c.icon + ' ' + c.label;
+    sel.appendChild(o);
+  });
+}
+function addTransaction() {
+  const desc   = document.getElementById('desc').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value);
+  const cat    = document.getElementById('cat').value;
+  const date   = document.getElementById('date').value;
+  if (!desc)           return alert('Please enter a description.');
+  if (!amount||amount<=0) return alert('Please enter a valid amount.');
+  if (!cat)            return alert('Please select a category.');
+  if (!date)           return alert('Please select a date.');
+
+  transactions.unshift({ id:Date.now(), type:txType, desc, amount, cat, date });
+  save(KEY_CURRENT, transactions);
+  render();
+  document.getElementById('desc').value = '';
+  document.getElementById('amount').value = '';
+  document.getElementById('cat').value = '';
+}
+function delTx(id) {
+  if (!confirm('Delete this transaction?')) return;
+  transactions = transactions.filter(t=>t.id!==id);
+  save(KEY_CURRENT, transactions);
+  render();
+}
+
+// ── START FRESH ──
+function openFreshModal() {
+  if (transactions.length === 0) return alert('Your current session is already empty — nothing to save.');
+  document.getElementById('session-name-input').value = '';
+  document.getElementById('fresh-overlay').classList.add('open');
+}
+function closeFreshModal() { document.getElementById('fresh-overlay').classList.remove('open'); }
+function confirmFresh() {
+  const label = document.getElementById('session-name-input').value.trim() || ('Session ' + sessionNum);
+  const inc = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  history.unshift({ id:Date.now(), label, num:sessionNum, savedAt:Date.now(), income:inc, expenses:exp, balance:inc-exp, transactions:[...transactions] });
+  save(KEY_HISTORY, history);
+  transactions = [];
+  save(KEY_CURRENT, transactions);
+  sessionNum++;
+  save(KEY_SESSION, sessionNum);
+  filterCat = 'all';
+  closeFreshModal();
+  render();
+}
+
+// ── HISTORY MODAL ──
+function openHistoryModal() { renderHistoryModal(); document.getElementById('history-overlay').classList.add('open'); }
+function closeHistoryModal() { document.getElementById('history-overlay').classList.remove('open'); }
+function toggleSession(id) { document.getElementById('sess-'+id).classList.toggle('expanded'); }
+function deleteSession(id) {
+  if (!confirm('Permanently delete this session from history?')) return;
+  history = history.filter(s=>s.id!==id);
+  save(KEY_HISTORY, history);
+  renderHistoryModal();
+}
+function renderHistoryModal() {
+  const list = document.getElementById('history-list');
+  if (history.length === 0) {
+    list.innerHTML = `<div class="no-history">📂 No saved sessions yet.<br/><br/>Hit "Start Fresh" to archive your current data and begin a new session.</div>`;
+    return;
+  }
+  list.innerHTML = '';
+  history.forEach(sess => {
+    const txRows = sess.transactions.map(tx => {
+      const info = getCat(tx.type, tx.cat);
+      const sign = tx.type==='income' ? '+' : '-';
+      const cls  = tx.type==='income' ? 'income' : 'expense';
+      return `<div class="session-tx-item">
+        <span class="s-ico">${info.icon}</span>
+        <span class="s-desc">${tx.desc} <span class="s-sub">${fmtDate(tx.date)}</span></span>
+        <span class="s-amt ${cls}">${sign}${fmt(tx.amount)}</span>
+      </div>`;
+    }).join('');
+
+    const card = document.createElement('div');
+    card.className = 'session-card';
+    card.id = 'sess-' + sess.id;
+    card.innerHTML = `
+      <div class="session-card-header" onclick="toggleSession(${sess.id})">
+        <div>
+          <div class="session-name">${sess.label}</div>
+          <div class="session-meta">Saved ${fmtTs(sess.savedAt)} · ${sess.transactions.length} transaction${sess.transactions.length!==1?'s':''}</div>
+        </div>
+        <button class="del-session-btn" onclick="event.stopPropagation();deleteSession(${sess.id})" title="Delete session">✕</button>
+      </div>
+      <div class="session-stats">
+        <div class="session-stat" style="color:var(--income-clr)"><span>Income</span>${fmt(sess.income)}</div>
+        <div class="session-stat" style="color:var(--expense-clr)"><span>Expenses</span>${fmt(sess.expenses)}</div>
+        <div class="session-stat" style="color:var(--accent)"><span>Balance</span>${fmt(sess.balance)}</div>
+      </div>
+      <div class="session-expand-hint" onclick="toggleSession(${sess.id})">View transactions</div>
+      <div class="session-tx-list">${txRows||'<div style="color:var(--muted);font-size:0.7rem;font-family:var(--font-mono)">No transactions.</div>'}</div>`;
+    list.appendChild(card);
+  });
+}
+
+// ── MAIN RENDER ──
+function render() {
+  document.getElementById('session-badge').textContent = 'Session ' + sessionNum;
+
+  const totalIncome  = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const totalExpense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  document.getElementById('bal').textContent     = fmt(totalIncome - totalExpense);
+  document.getElementById('tot-inc').textContent = fmt(totalIncome);
+  document.getElementById('tot-exp').textContent = fmt(totalExpense);
+
+  // Filter chips
+  const allCats = [...new Set(transactions.map(t=>t.cat))];
+  const filtersEl = document.getElementById('filters');
+  filtersEl.innerHTML = '';
+  ['all', ...allCats].forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-chip' + (filterCat===c ? ' active' : '');
+    if (c==='all') { btn.textContent = 'All'; }
+    else { const info = getCat(transactions.find(t=>t.cat===c)?.type, c); btn.textContent = info.icon+' '+info.label; }
+    btn.onclick = () => { filterCat=c; render(); };
+    filtersEl.appendChild(btn);
+  });
+
+  // Category bars
+  const expTx = transactions.filter(t=>t.type==='expense');
+  const catSec = document.getElementById('cat-section');
+  if (expTx.length > 0) {
+    catSec.style.display = '';
+    const catTotals = {};
+    expTx.forEach(t => { catTotals[t.cat]=(catTotals[t.cat]||0)+t.amount; });
+    const maxVal = Math.max(...Object.values(catTotals));
+    document.getElementById('cat-bars').innerHTML = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([key,val])=>{
+      const info = getCat('expense', key);
+      const pct  = maxVal>0?(val/maxVal)*100:0;
+      return `<div class="cat-bar-item">
+        <div class="cat-bar-label"><span>${info.icon} ${info.label}</span><span style="color:var(--expense-clr)">${fmt(val)}</span></div>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%;background:${info.color}"></div></div>
+      </div>`;
+    }).join('');
+  } else { catSec.style.display='none'; }
+
+  // Transactions
+  const list     = document.getElementById('tx-list');
+  const filtered = filterCat==='all' ? transactions : transactions.filter(t=>t.cat===filterCat);
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><span class="big">📭</span>No transactions yet.<br/>Add your first one above.</div>`;
+    return;
+  }
+  list.innerHTML = '';
+  filtered.forEach(tx => {
+    const info   = getCat(tx.type, tx.cat);
+    const sign   = tx.type==='income' ? '+' : '-';
+    const amtCls = tx.type==='income' ? 'income' : 'expense';
+    const el = document.createElement('div');
+    el.className = 'tx-item';
+    el.innerHTML = `
+      <div class="tx-icon" style="background:${info.color}22">${info.icon}</div>
+      <div class="tx-info"><div class="tx-name">${tx.desc}</div><div class="tx-cat">${info.label}</div></div>
+      <div class="tx-right"><div class="tx-amount ${amtCls}">${sign}${fmt(tx.amount)}</div><div class="tx-date">${fmtDate(tx.date)}</div></div>
+      <button class="del-btn" onclick="delTx(${tx.id})">✕</button>`;
+    list.appendChild(el);
+  });
+}
+
+// Close on backdrop click
+document.getElementById('fresh-overlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeFreshModal(); });
+document.getElementById('history-overlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeHistoryModal(); });
+
+// Init
+buildCatSelect();
+document.getElementById('date').valueAsDate = new Date();
+render();
+</script>
+</body>
+</html>
